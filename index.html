@@ -11,7 +11,7 @@
 
     body {
       background-color: #000000;
-      background-image: url("eggroom.jpeg");
+      background-image: url("eggroom.jpg");
       background-size: contain;
       background-position: center;
       background-repeat: no-repeat;
@@ -19,27 +19,31 @@
       height: 100vh;
       width: 100vw;
       overflow: hidden;
+      
+      /* Aligns the box near the bottom instead of the dead center */
       display: flex;
       justify-content: center;
-      align-items: center;
+      align-items: flex-end;
+      padding-bottom: 5vh;
       
       font-family: "Courier New", Courier, monospace;
       color: #ffffff;
+      cursor: pointer;
     }
 
     .deltarune-box {
       background-color: #000000;
       border: 4px solid #ffffff;
-      padding: 24px 36px;
+      padding: 20px 36px;
       text-align: center;
-      max-width: 85%;
-      /* Crisp pixel look without blurry shadows */
+      width: 700px;
+      max-width: 90%;
       box-shadow: 0 0 0 4px #000000;
     }
 
     .deltarune-box h1 {
-      font-size: 1.5rem;
-      margin-bottom: 12px;
+      font-size: 1.4rem;
+      margin-bottom: 10px;
       font-weight: normal;
     }
 
@@ -50,10 +54,29 @@
 </head>
 <body>
 
+  <audio id="bg-music" src="ppoopp.mp3" autoplay loop></audio>
+
   <div class="deltarune-box">
     <h1>* there is a website here</h1>
     <p>* they gave you a key test</p>
   </div>
+
+  <script>
+    const music = document.getElementById("bg-music");
+
+    // Plays immediately if allowed, or starts on the visitor's first click/key press
+    window.addEventListener("load", () => {
+      music.play().catch(() => {
+        const startAudio = () => {
+          music.play();
+          document.removeEventListener("click", startAudio);
+          document.removeEventListener("keydown", startAudio);
+        };
+        document.addEventListener("click", startAudio);
+        document.addEventListener("keydown", startAudio);
+      });
+    });
+  </script>
 
 </body>
 </html>
