@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Egg Room</title>
   <style>
+    @font-face {
+      font-family: '8bitoperator JVE';
+      src: url('8bitoperator_jve.ttf') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -13,23 +20,21 @@
 
     body {
       background-color: #000000;
+      color: #ffffff; /* Makes the text white so it shows up on the black box */
       background-image: url("eggroom.jpeg");
       background-size: contain;
       background-position: center;
       background-repeat: no-repeat;
-      image-rendering: pixelated; /* Keeps pixel art sharp */
+      image-rendering: pixelated;
       
       height: 100vh;
       width: 100vw;
       overflow: hidden;
       
-  font-family: '8bitoperator JVE', monospace;
-  font-size: 16px; /* Multiples of 16px keep the pixels crisp */
-  -webkit-font-smoothing: none;
-  font-smooth: never;
-}
-
-}
+      font-family: '8bitoperator JVE', monospace;
+      font-size: 16px;
+      -webkit-font-smoothing: none;
+      font-smooth: never;
 
       /* Centers the box horizontally and places it near the bottom */
       display: flex;
@@ -42,20 +47,20 @@
       background-color: #000000;
       border: 4px solid #ffffff;
       padding: 24px 36px;
-      text-align: left; /* Lines up the asterisks neatly */
+      text-align: left;
       width: 700px;
       max-width: 90%;
       box-shadow: 0 0 0 4px #000000;
     }
 
     .deltarune-box h1 {
-      font-size: 1.4rem;
+      font-size: 32px; /* 2x 16px for crisp pixel scaling */
       margin-bottom: 12px;
       font-weight: normal;
     }
 
     .deltarune-box p {
-      font-size: 1.1rem;
+      font-size: 24px; /* 1.5x 16px for crisp pixel scaling */
     }
   </style>
 </head>
