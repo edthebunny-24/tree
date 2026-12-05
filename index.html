@@ -20,7 +20,7 @@
 
     body {
       background-color: #000000;
-      color: #ffffff; /* Makes the text white so it shows up on the black box */
+      color: #ffffff; 
       background-image: url("eggroom.jpeg");
       background-size: contain;
       background-position: center;
@@ -36,7 +36,7 @@
       -webkit-font-smoothing: none;
       font-smooth: never;
 
-      /* Centers the box horizontally and places it near the bottom */
+     
       display: flex;
       justify-content: center;
       align-items: flex-end;
@@ -54,13 +54,13 @@
     }
 
     .deltarune-box h1 {
-      font-size: 32px; /* 2x 16px for crisp pixel scaling */
+      font-size: 32px; 
       margin-bottom: 12px;
       font-weight: normal;
     }
 
     .deltarune-box p {
-      font-size: 24px; /* 1.5x 16px for crisp pixel scaling */
+      font-size: 24px; 
     }
   </style>
 </head>
@@ -76,7 +76,7 @@
   <script>
     const music = document.getElementById("bg-music");
 
-    // Plays immediately if allowed, or starts on the visitor's first click/key press
+  
     window.addEventListener("load", () => {
       music.play().catch(() => {
         const startAudio = () => {
