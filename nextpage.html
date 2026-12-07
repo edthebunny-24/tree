@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DELTARUNE - Dialogue</title>
+<style>
+  @import url('https://googleapis.com');
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #000000;
+    color: #ffffff;
+    font-family: 'Press Start 2P', monospace;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .dialogue-container {
+    width: 90%;
+    max-width: 820px;
+    height: 210px;
+    margin-bottom: 40px;
+    background-color: #000000;
+    /* Classic Undertale/Deltarune thick white border */
+    border: 6px solid #ffffff;
+    outline: 4px solid #000000;
+    padding: 28px 32px;
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .text-area {
+    font-size: 22px;
+    line-height: 1.8;
+    letter-spacing: 2px;
+    word-break: break-word;
+    display: flex;
+    align-items: flex-start;
+    width: 100%;
+  }
+
+  .asterisk {
+    margin-right: 18px;
+    flex-shrink: 0;
+  }
+
+  #typed-text {
+    white-space: pre-wrap;
+  }
+
+  .prompt-arrow {
+    position: absolute;
+    bottom: 18px;
+    right: 24px;
+    font-size: 16px;
+    color: #ffffff;
+    animation: bounce 0.6s infinite alternate;
+    display: none;
+  }
+
+  .instructions {
+    position: absolute;
+    top: 20px;
+    color: #666666;
+    font-size: 11px;
+    text-align: center;
+    letter-spacing: 1px;
+  }
+
+  @keyframes bounce {
+    from { transform: translateY(0px); }
+    to { transform: translateY(5px); }
+  }
+</style>
+</head>
+<body>
+
+  <div class="instructions">[ CLICK OR PRESS ENTER / Z TO ADVANCE ]</div>
+
+  <div class="dialogue-container" id="dialogue-box">
+    <div class="text-area">
+      <span class="asterisk">*</span>
+      <span id="typed-text"></span>
+    </div>
+    <div class="prompt-arrow" id="next-arrow">▼</div>
+  </div>
+
+<script>
+  // Your exact lines preserved in order
+  const lines = [
+    "♋︎❒︎♏︎ ⬥︎♏︎ ♍︎□︎■︎■︎♏︎♍︎⧫︎♏︎♎︎",
+    "♑︎□︎□︎♎︎",
+    "⍓︎□︎◆︎ ♐︎♓︎■︎♋︎●︎●︎⍓︎ ♐︎□︎◆︎■︎♎︎ ❍︎♏︎",
+    "✋︎🕯︎❍︎ ⬧︎□︎ ◻︎❒︎□︎◆︎♎︎",
+    "❍︎♏︎♏︎⧫︎ ❍︎♏︎ ♓︎■︎ ⧫︎♒︎♏︎ ♌︎◆︎■︎🙵♏︎❒︎ 😐︎❒︎♓︎⬧︎",
+    "⍓︎□︎◆︎ ♍︎♋︎■︎⧫︎ 🙵♏︎♏︎◻︎ ⧫︎♒︎♏︎❍︎ ♐︎❒︎□︎❍︎ ❍︎♏︎ ♐︎□︎❒︎♏︎❖︎♏︎❒︎"
+  ];
+
+  let currentLineIndex = 0;
+  let charIndex = 0;
+  let isTyping = false;
+  let typingTimeout = null;
+  const typingSpeed = 55; // milliseconds per character
+
+  const typedTextEl = document.getElementById("typed-text");
+  const nextArrowEl = document.getElementById("next-arrow");
+
+  // Web Audio API setup for retro Gaster/Deltarune voice blip
+  let audioCtx = null;
+
+  function playBlip() {
+    try {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      const oscillator = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+
+      // Low, mysterious square-wave tone with slight pitch variation
+      oscillator.type = 'square';
+      const baseFreq = 135;
+      const variation = Math.random() * 25 - 12.5;
+      oscillator.frequency.setValueAtTime(baseFreq + variation, audioCtx.currentTime);
+
+      gainNode.gain.setValueAtTime(0.04, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.045);
+
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+
+      oscillator.start();
+      oscillator.stop(audioCtx.currentTime + 0.045);
+    } catch (e) {
+      // Ignore audio errors if browser blocks autoplay before interaction
+    }
+  }
+
+  function typeWriter() {
+    const currentString = Array.from(lines[currentLineIndex]); // Handles multi-byte symbols safely
+    
+    if (charIndex < currentString.length) {
+      isTyping = true;
+      nextArrowEl.style.display = "none";
+      
+      const char = currentString[charIndex];
+      typedTextEl.textContent += char;
+
+      // Play sound on non-space characters
+      if (char.trim() !== "") {
+        playBlip();
+      }
+
+      charIndex++;
+      typingTimeout = setTimeout(typeWriter, typingSpeed);
+    } else {
+      isTyping = false;
+      nextArrowEl.style.display = "block";
+    }
+  }
+
+  function startLine(index) {
+    clearTimeout(typingTimeout);
+    currentLineIndex = index;
+    charIndex = 0;
+    typedTextEl.textContent = "";
+    nextArrowEl.style.display = "none";
+    typeWriter();
+  }
+
+  function handleAdvance() {
+    const currentString = Array.from(lines[currentLineIndex]);
+
+    if (isTyping) {
+      // Skip to the end of the current line (classic Deltarune X/Shift behavior)
+      clearTimeout(typingTimeout);
+      typedTextEl.textContent = lines[currentLineIndex];
+      charIndex = currentString.length;
+      isTyping = false;
+      nextArrowEl.style.display = "block";
+    } else {
+      // Move to the next line, or loop back to the start
+      const nextIndex = (currentLineIndex + 1) % lines.length;
+      startLine(nextIndex);
+    }
+  }
+
+  // Click anywhere to advance
+  document.body.addEventListener("click", handleAdvance);
+
+  // Keyboard controls (Enter, Space, Z, or X)
+  document.addEventListener("keydown", (e) => {
+    if (["Enter", " ", "z", "Z", "x", "X"].includes(e.key)) {
+      e.preventDefault();
+      handleAdvance();
+    }
+  });
+
+  // Start the first line automatically
+  window.onload = () => {
+    startLine(0);
+  };
+</script>
+</body>
+</html>
