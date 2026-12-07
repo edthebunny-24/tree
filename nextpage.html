@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DELTARUNE - Dialogue</title>
+<title>host</title>
 <style>
   @import url('https://googleapis.com');
 
@@ -33,13 +33,13 @@
     height: 210px;
     margin-bottom: 40px;
     background-color: #000000;
-    /* Classic Undertale/Deltarune thick white border */
     border: 6px solid #ffffff;
     outline: 4px solid #000000;
     padding: 28px 32px;
     position: relative;
     display: flex;
     align-items: flex-start;
+    z-index: 2;
   }
 
   .text-area {
@@ -78,6 +78,18 @@
     font-size: 11px;
     text-align: center;
     letter-spacing: 1px;
+    z-index: 2;
+  }
+
+  #static-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    display: none;
+    z-index: 10;
+    image-rendering: pixelated;
   }
 
   @keyframes bounce {
@@ -88,7 +100,7 @@
 </head>
 <body>
 
-  <div class="instructions">[ CLICK OR PRESS ENTER / Z TO ADVANCE ]</div>
+  <div class="instructions" id="instructions">[ CLICK OR PRESS ENTER / Z TO ADVANCE ]</div>
 
   <div class="dialogue-container" id="dialogue-box">
     <div class="text-area">
@@ -98,8 +110,9 @@
     <div class="prompt-arrow" id="next-arrow">▼</div>
   </div>
 
+  <canvas id="static-canvas"></canvas>
+
 <script>
-  // Your exact lines preserved in order
   const lines = [
     "♋︎❒︎♏︎ ⬥︎♏︎ ♍︎□︎■︎■︎♏︎♍︎⧫︎♏︎♎︎",
     "♑︎□︎□︎♎︎",
@@ -112,28 +125,34 @@
   let currentLineIndex = 0;
   let charIndex = 0;
   let isTyping = false;
+  let isEnded = false;
   let typingTimeout = null;
-  const typingSpeed = 55; // milliseconds per character
+  const typingSpeed = 55;
 
   const typedTextEl = document.getElementById("typed-text");
   const nextArrowEl = document.getElementById("next-arrow");
+  const dialogueBoxEl = document.getElementById("dialogue-box");
+  const instructionsEl = document.getElementById("instructions");
+  const staticCanvas = document.getElementById("static-canvas");
+  const ctx = staticCanvas.getContext("2d");
 
-  // Web Audio API setup for retro Gaster/Deltarune voice blip
   let audioCtx = null;
+
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
 
   function playBlip() {
     try {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
-
+      initAudio();
       const oscillator = audioCtx.createOscillator();
       const gainNode = audioCtx.createGain();
 
-      // Low, mysterious square-wave tone with slight pitch variation
       oscillator.type = 'square';
       const baseFreq = 135;
       const variation = Math.random() * 25 - 12.5;
@@ -147,13 +166,66 @@
 
       oscillator.start();
       oscillator.stop(audioCtx.currentTime + 0.045);
-    } catch (e) {
-      // Ignore audio errors if browser blocks autoplay before interaction
+    } catch (e) {}
+  }
+
+  function playStaticNoise() {
+    try {
+      initAudio();
+      const bufferSize = audioCtx.sampleRate * 2;
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = Math.random() * 2 - 1;
+      }
+
+      const whiteNoise = audioCtx.createBufferSource();
+      whiteNoise.buffer = noiseBuffer;
+      whiteNoise.loop = true;
+
+      const gainNode = audioCtx.createGain();
+      gainNode.gain.setValueAtTime(0.06, audioCtx.currentTime);
+
+      whiteNoise.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      whiteNoise.start();
+    } catch (e) {}
+  }
+
+  function triggerStatic() {
+    isEnded = true;
+    dialogueBoxEl.style.display = "none";
+    instructionsEl.style.display = "none";
+    document.body.style.cursor = "default";
+    staticCanvas.style.display = "block";
+
+    const w = 320;
+    const h = 240;
+    staticCanvas.width = w;
+    staticCanvas.height = h;
+
+    const imgData = ctx.createImageData(w, h);
+    const buffer32 = new Uint32Array(imgData.data.buffer);
+
+    playStaticNoise();
+
+    function renderNoise() {
+      for (let i = 0; i < buffer32.length; i++) {
+        const shade = Math.random() > 0.5 ? 255 : 0;
+        // Occasional gray scanline flicker
+        const val = Math.random() > 0.85 ? 110 : shade;
+        buffer32[i] = (255 << 24) | (val << 16) | (val << 8) | val;
+      }
+      ctx.putImageData(imgData, 0, 0);
+      requestAnimationFrame(renderNoise);
     }
+
+    renderNoise();
   }
 
   function typeWriter() {
-    const currentString = Array.from(lines[currentLineIndex]); // Handles multi-byte symbols safely
+    const currentString = Array.from(lines[currentLineIndex]);
     
     if (charIndex < currentString.length) {
       isTyping = true;
@@ -162,7 +234,6 @@
       const char = currentString[charIndex];
       typedTextEl.textContent += char;
 
-      // Play sound on non-space characters
       if (char.trim() !== "") {
         playBlip();
       }
@@ -185,26 +256,25 @@
   }
 
   function handleAdvance() {
+    if (isEnded) return;
+
     const currentString = Array.from(lines[currentLineIndex]);
 
     if (isTyping) {
-      // Skip to the end of the current line (classic Deltarune X/Shift behavior)
       clearTimeout(typingTimeout);
       typedTextEl.textContent = lines[currentLineIndex];
       charIndex = currentString.length;
       isTyping = false;
       nextArrowEl.style.display = "block";
+    } else if (currentLineIndex < lines.length - 1) {
+      startLine(currentLineIndex + 1);
     } else {
-      // Move to the next line, or loop back to the start
-      const nextIndex = (currentLineIndex + 1) % lines.length;
-      startLine(nextIndex);
+      triggerStatic();
     }
   }
 
-  // Click anywhere to advance
   document.body.addEventListener("click", handleAdvance);
 
-  // Keyboard controls (Enter, Space, Z, or X)
   document.addEventListener("keydown", (e) => {
     if (["Enter", " ", "z", "Z", "x", "X"].includes(e.key)) {
       e.preventDefault();
@@ -212,7 +282,6 @@
     }
   });
 
-  // Start the first line automatically
   window.onload = () => {
     startLine(0);
   };
